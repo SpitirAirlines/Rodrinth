@@ -4,7 +4,7 @@ Created by **Artin** (`PWR_toxics8` · `PWR_4RT1N`)
 
 ## Run it
 
-Extract `rodrinth-v4.zip` and double-click `rodrinth/index.html` to open it in any browser.
+Open SpitirAirlines.github.io/Rodrinth/
 
 ## What's Inside
 

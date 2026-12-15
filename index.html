@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101510"><meta name="description" content="Rodrinth — Roblox optimization mods (Robalt, RoBoost, RoPace, RoCull, RoSync), Rodium allowlist checker, themes and fonts.">
+  <title>Rodrinth — Roblox, remixed.</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Chakra+Petch:wght@400;600;700&family=Comic+Neue:wght@400;700&family=DM+Mono:wght@400;500&family=DM+Sans:wght@400;500;700&family=Exo+2:wght@400;600;700&family=Fira+Code:wght@400;600&family=Fira+Sans:wght@400;600;700&family=Fredoka:wght@400;600;700&family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans:wght@400;600;700&family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600;700&family=Kanit:wght@400;600;700&family=Lexend:wght@400;500;600;700&family=Manrope:wght@400;600;700;800&family=Montserrat:wght@400;600;700&family=Nunito:wght@400;600;700;800&family=Orbitron:wght@500;700;800&family=Outfit:wght@400;500;600;700;800&family=Patrick+Hand&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Poppins:wght@400;600;700&family=Press+Start+2P&family=Quicksand:wght@500;700&family=Rajdhani:wght@500;600;700&family=Roboto+Mono:wght@400;600&family=Rubik:wght@400;500;600;700&family=Silkscreen:wght@400;700&family=Sora:wght@400;600;700&family=Space+Grotesk:wght@400;500;600;700&family=Space+Mono:wght@400;700&family=Syne:wght@600;700;800&family=Ubuntu:wght@400;500;700&family=VT323&family=Work+Sans:wght@400;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="announcement"><span class="pulse"></span> RODRINTH v4 · FULL OPTIMIZATION SUITE <span class="announcement-note">Robalt · RoBoost · RoPace · RoCull · RoSync · Rodium</span></div>
+  <header class="topbar">
+    <a class="brand" href="#home" aria-label="Rodrinth home"><span class="brand-mark">R</span><span>rod<span class="brand-accent">rinth</span></span><small>v4</small></a>
+    <nav class="main-nav" aria-label="Main navigation">
+      <button class="nav-link active" data-view="discover">Discover</button>
+      <button class="nav-link" data-view="ro-opt">Optimizations</button>
+      <button class="nav-link" data-view="rodium">Rodium</button>
+      <button class="nav-link" data-view="themes">Themes</button>
+      <button class="nav-link" data-view="fonts">Fonts</button>
+    </nav>
+    <div class="top-actions"><button class="icon-btn" id="themeCycle" title="Cycle Rodrinth theme">◐</button><a class="github-link" href="https://github.com/" target="_blank" rel="noreferrer">GitHub ↗</a></div>
+  </header>
+  <main id="home">
+    <section class="hero" id="hero">
+      <div class="hero-copy"><div class="eyebrow"><span class="eyebrow-line"></span> THE ROBLOX OPTIMIZATION &amp; CUSTOMIZATION HUB</div><h1>Make Roblox<br><span>faster &amp; yours.</span></h1><p>Explore the full Rodrinth optimization suite — <strong>Robalt</strong>, <strong>RoBoost</strong>, <strong>RoPace</strong>, <strong>RoCull</strong>, and <strong>RoSync</strong> — alongside real Roblox tools, 24 website themes, and 36+ fonts.</p><div class="hero-buttons"><button class="primary-btn" data-jump="discover">Explore library <span>↗</span></button><button class="secondary-btn" data-jump="ro-opt">Optimization Suite</button></div><div class="hero-stats"><div><strong id="statCatalogCount">75+</strong><span>catalog items</span></div><i></i><div><strong>5</strong><span>optimization mods</span></div><i></i><div><strong>24</strong><span>site themes</span></div><i></i><div><strong>18</strong><span>allowlist flags</span></div></div></div>
+      <div class="hero-art" aria-label="Abstract Rodrinth illustration"><div class="orbit orbit-one"></div><div class="orbit orbit-two"></div><div class="cube"><span>R</span></div><div class="float-card card-top"><b>ROBALT &amp; ROBOOST</b><small>5 Allowlisted FPS Mods</small><span class="tiny-bars"><i></i><i></i><i></i><i></i><i></i></span></div><div class="float-card card-bottom"><span class="check">✓</span><div><b>RODIUM &amp; ROSYNC</b><small>100% Allowlist Verified</small></div></div><div class="spark spark-one">✳</div><div class="spark spark-two">✦</div></div>
+    </section>
+    <section class="search-section" id="searchSection"><div class="section-heading"><div><div class="eyebrow">THE LIBRARY</div><h2 id="sectionTitle">Find your next favourite.</h2></div><span class="result-count" id="resultCount">Browse all items</span></div><div class="search-row"><label class="search-box"><span>⌕</span><input id="searchInput" type="search" placeholder="Search Robalt, RoBoost, RoPace, RoCull, RoSync, Comic Neue, themes..." autocomplete="off"><kbd>CTRL K</kbd></label><select id="sortSelect" aria-label="Sort results"><option value="featured">Featured</option><option value="az">A to Z</option><option value="za">Z to A</option></select></div><div class="filters" id="filters"><button class="filter-chip selected" data-filter="all">All</button><button class="filter-chip" data-filter="optimization">Optimizations</button><button class="filter-chip" data-filter="tool">Tools</button><button class="filter-chip" data-filter="theme">Themes</button><button class="filter-chip" data-filter="font">Fonts</button><button class="filter-chip" data-filter="guide">Guides</button></div><div class="catalog-grid" id="catalogGrid"></div><div class="empty-state hidden" id="emptyState"><span>⌕</span><h3>No matches found</h3><p>Try a different search term or category.</p></div></section>
+
+    <section class="ro-opt-panel" id="roOptPanel">
+      <div class="panel-intro">
+        <div>
+          <div class="eyebrow">RODRINTH PERFORMANCE SUITE · CREATED BY ARTIN (PWR_4RT1N)</div>
+          <h2>Meet the <span>Optimization Suite.</span></h2>
+          <p>Inspired by Minecraft's Sodium, Lithium, and FerriteCore ecosystem — modular, strictly allowlisted Fast Flag optimization mods designed for maximum FPS, smoother frame times, aggressive culling, and clean config syncing without bypassing Roblox restrictions.</p>
+        </div>
+        <div class="rodium-symbol">⚡<span>FPS</span></div>
+      </div>
+      <div class="ro-opt-grid">
+        <article class="tool-feature">
+          <div class="feature-top">
+            <span class="tag green-tag">MODULAR FAST FLAG SUITE</span>
+            <span class="live-dot">100% ALLOWLIST COMPLIANT</span>
+          </div>
+          <h3>Select an Optimization Mod</h3>
+          <p>Switch between individual Rodrinth optimization mods or combine them with <strong>RoSync</strong>. Every flag is verified against Roblox's published allowlist for Bloxstrap, Fishstrap, and <code>ClientAppSettings.json</code>.</p>
+          <div class="preset-tabs" id="presetTabs" role="tablist" aria-label="Optimization mods">
+            <button class="preset-tab active" data-preset="robalt">⚗️ Robalt</button>
+            <button class="preset-tab" data-preset="roboost">🚀 RoBoost</button>
+            <button class="preset-tab" data-preset="ropace">⏱️ RoPace</button>
+            <button class="preset-tab" data-preset="rocull">✂️ RoCull</button>
+            <button class="preset-tab" data-preset="rosync">🔄 RoSync (Full Bundle)</button>
+          </div>
+          <div class="preset-meta" id="presetMeta"></div>
+          <pre class="preset-code" id="presetCode"></pre>
+          <div class="checker-actions">
+            <button class="primary-btn small" id="copyPreset">Copy Mod JSON</button>
+            <button class="secondary-btn small" id="downloadPreset">Download ClientAppSettings.json</button>
+            <button class="secondary-btn small" id="verifyInRodium">Verify in Rodium ↓</button>
+          </div>
+        </article>
+        <aside class="allowlist-card">
+          <div class="allowlist-head">
+            <div>
+              <span class="tag">THE 5 MODULES</span>
+              <h3>How the Suite Works</h3>
+            </div>
+            <span class="shield">⚡</span>
+          </div>
+          <ul class="opt-goals">
+            <li><strong>Robalt:</strong> Core rendering &amp; D3D11 pipeline engine (like Sodium) for clean graphics overhead reduction.</li>
+            <li><strong>RoBoost:</strong> Low-end / potato PC booster that strips MSAA, texture overhead, and heavy grass shaders.</li>
+            <li><strong>RoPace:</strong> Frame-time pacing &amp; anti-stutter stabilizer for consistent millisecond frame delivery.</li>
+            <li><strong>RoCull:</strong> Aggressive CSG Level-of-Detail &amp; grass draw-distance culler for heavy maps.</li>
+            <li><strong>RoSync:</strong> Unified, conflict-free configuration bundle combining the best safe flags in one synced file.</li>
+          </ul>
+          <div class="creator-tag">Created &amp; maintained by <strong>Artin</strong> (PWR_toxics8 · PWR_4RT1N)</div>
+        </aside>
+      </div>
+    </section>
+
+    <section class="rodium-panel" id="rodiumPanel"><div class="panel-intro"><div><div class="eyebrow">ALLOWLIST VERIFICATION ENGINE</div><h2>Meet <span>Rodium.</span></h2><p>The fast, local Fast Flag validator. Paste any <code>ClientAppSettings.json</code> to filter out unsupported or restricted keys and export only flags confirmed on Roblox's published allowlist.</p></div><div class="rodium-symbol">R<span>↗</span></div></div><div class="rodium-grid"><article class="tool-feature"><div class="feature-top"><span class="tag green-tag">CONFIG CHECKER</span><span class="live-dot">LOCAL · IN YOUR BROWSER</span></div><h3>Fast Flag validator</h3><p>Paste a <code>ClientAppSettings.json</code> file or drop it below. Rodium checks each key against the Fast Flag names in Roblox's published allowlist and lets you export only matching entries.</p><textarea id="jsonInput" spellcheck="false" placeholder='Paste JSON here, e.g. {"FFlagDebugGraphicsPreferD3D11": true}'></textarea><div class="checker-actions"><label class="upload-btn">Choose JSON file<input type="file" id="jsonFile" accept=".json,application/json"></label><button class="primary-btn small" id="checkFlags">Check flags</button><button class="secondary-btn small" id="clearFlags">Clear</button></div><div id="flagResults" class="flag-results hidden" aria-live="polite"></div><div class="checker-foot">No upload. Your pasted file is processed locally in this page.</div></article><aside class="allowlist-card"><div class="allowlist-head"><div><span class="tag">ROBLOX PUBLISHED LIST</span><h3>Allowlist snapshot</h3></div><span class="shield">✓</span></div><p>These are the 18 names shown in Roblox's official September 29, 2025 announcement. Roblox says the list can change, so this is a published snapshot — not a live guarantee.</p><div class="allowlist-count"><strong>18</strong><span>published flag names</span></div><a href="https://devforum.roblox.com/t/allowlist-for-local-client-configuration-via-fast-flags/3966569" target="_blank" rel="noreferrer">Read Roblox's announcement ↗</a></aside></div></section>
+    <section class="note-strip"><span class="note-icon">i</span><p><strong>Quick reality check:</strong> Roblox doesn't have a general Fabric-style mod API. Fast Flags outside Roblox's allowlist are ignored by the Player client. Every optimization mod in Rodrinth respects Roblox's official allowlist.</p><a href="https://devforum.roblox.com/t/allowlist-for-local-client-configuration-via-fast-flags/3966569" target="_blank" rel="noreferrer">Source ↗</a></section>
+    <section class="community-cta"><div><div class="eyebrow">BUILT FOR THE COMMUNITY</div><h2>Have something worth sharing?</h2><p>Rodrinth is created by Artin (PWR_toxics8 · PWR_4RT1N). Community submissions, accounts, and hosted mod uploads are actively in development.</p></div><a class="secondary-btn" href="#roOptPanel">Try the Optimization Suite ↗</a></section>
+  </main>
+  <footer>
+    <div class="footer-col">
+      <a class="brand footer-brand" href="#home"><span class="brand-mark">R</span><span>rod<span class="brand-accent">rinth</span></span></a>
+      <p class="footer-credit">Created by <strong>Artin</strong> · PWR_toxics8 · PWR_4RT1N</p>
+    </div>
+    <div class="footer-col footer-right">
+      <span>Not affiliated with Roblox Corporation.</span>
+      <span>© 2026 Rodrinth. All rights reserved.</span>
+    </div>
+  </footer>
+  <div class="toast" id="toast" role="status"></div>
+  <script src="app.js"></script>
+</body>
+</html>

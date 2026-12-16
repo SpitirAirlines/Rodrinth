@@ -198,9 +198,12 @@ const items = [
 const grid=document.querySelector('#catalogGrid'), search=document.querySelector('#searchInput'), sort=document.querySelector('#sortSelect'), count=document.querySelector('#resultCount'), empty=document.querySelector('#emptyState');
 let activeFilter='all', activeView='discover', activePreset='robalt';
 
-document.querySelector('#statCatalogCount').textContent = `${items.length}`;
-
 function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+
+function updateCatalogCount(){
+  const el = document.querySelector('#statCatalogCount');
+  if (el) el.textContent = `${items.length}`;
+}
 
 function render(){
   try {
@@ -318,8 +321,188 @@ try{const saved=localStorage.getItem('rod-theme');if(saved&&themes.includes(save
 const input=document.querySelector('#jsonInput'),results=document.querySelector('#flagResults');let cleanConfig={};
 document.querySelector('#jsonFile').addEventListener('change',async e=>{const f=e.target.files[0];if(!f)return;input.value=await f.text();toast(`Loaded ${f.name} locally`)});
 document.querySelector('#clearFlags').addEventListener('click',()=>{input.value='';results.classList.add('hidden');results.innerHTML='';cleanConfig={};document.querySelector('#jsonFile').value=''});
-document.querySelector('#checkFlags').addEventListener('click',()=>{try{const obj=JSON.parse(input.value);if(!obj||Array.isArray(obj)||typeof obj!=='object')throw new Error('Expected a JSON object at the top level.');const entries=Object.entries(obj);const allowed=entries.filter(([k])=>publishedAllowlist.includes(k));const blocked=entries.filter(([k])=>!publishedAllowlist.includes(k));cleanConfig=Object.fromEntries(allowed);results.classList.remove('hidden');results.innerHTML=`<div class="flag-summary"><strong>${allowed.length} matched</strong> · ${blocked.length} not found in this published snapshot · ${entries.length} total</div><div class="flag-list">${entries.map(([k])=>`<div class="flag-row ${publishedAllowlist.includes(k)?'allowed':'blocked'}"><span>${escapeHtml(k)}</span><span>${publishedAllowlist.includes(k)?'MATCHED':'NOT LISTED'}</span></div>`).join('')}</div><button class="secondary-btn small copy-clean" id="copyClean">Copy matched entries as JSON</button>`;document.querySelector('#copyClean').addEventListener('click',async()=>{await navigator.clipboard.writeText(JSON.stringify(cleanConfig,null,2));toast('Matched entries copied')});}catch(err){results.classList.remove('hidden');results.innerHTML=`<div class="flag-summary" style="color:#ffaaaa">JSON error: ${escapeHtml(err.message)}</div>`}});
+document.querySelector('#checkFlags').addEventListener('click',()=>{try{const obj=JSON.parse(input.value);if(!obj||Array.isArray(obj)||typeof obj!=='object')throw new Error('Expected a JSON object at the top level.');const entries=Object.entries(obj);const allowed=entries.filter(([k])=>publishedAllowlist.includes(k));const blocked=entries.filter(([k])=>!publishedAllowlist.includes(k));cleanConfig=Object.fromEntries(allowed);results.classList.remove('hidden');results.innerHTML=`<div class="flag-summary"><strong>${allowed.length} matched</strong> · ${blocked.length} not found in this published snapshot · ${entries.length} total</div><div class="flag-list">${entries.map(([k])=>`<div class="flag-row ${publishedAllowlist.includes(k)?'allowed':'blocked'}"><span>${escapeHtml(k)}</span><span>${publishedAllowlist.includes(k)?'MATCHED':'NOT LISTED'}</span></div>`).join('')}</div><button class="secondary-btn small copy-clean" id="copyClean" type="button">Copy matched entries as JSON</button>`;document.querySelector('#copyClean').addEventListener('click',async()=>{await navigator.clipboard.writeText(JSON.stringify(cleanConfig,null,2));toast('Matched entries copied')});}catch(err){results.classList.remove('hidden');results.innerHTML=`<div class="flag-summary" style="color:#ffaaaa">JSON error: ${escapeHtml(err.message)}</div>`}});
 document.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k'){e.preventDefault();search.focus()}});
 
+// Rodrinth Studio Package & Version Builder
+const CUSTOM_STORAGE_KEY = 'rodrinth-custom-projects-v1';
+const typeIcons = { optimization:'⚡', theme:'🎨', font:'Aa', tool:'🛠️', guide:'📘' };
+const baseItemsCount = items.length;
+
+function slugify(str) {
+  return String(str || '')
+    .toLowerCase()
+    .trim()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .slice(0, 64);
+}
+
+function loadCustomProjects() {
+  try {
+    const raw = JSON.parse(localStorage.getItem(CUSTOM_STORAGE_KEY) || '[]');
+    if (!Array.isArray(raw)) return [];
+    return raw.map(p => ({
+      name: p.title,
+      slug: p.slug,
+      type: p.type,
+      badge: `${p.type.toUpperCase()} · v${p.version} (${p.releaseType})`,
+      icon: typeIcons[p.type] || '📦',
+      desc: `${p.summary}${p.changelog ? ` [${p.changelog}]` : ''}`,
+      url: p.url || '#publishPanel',
+      source: `By ${p.author} · ${p.loader || 'Community'}`
+    }));
+  } catch {
+    return [];
+  }
+}
+
+function syncCustomProjectsIntoCatalog() {
+  items.splice(baseItemsCount, items.length - baseItemsCount, ...loadCustomProjects());
+  updateCatalogCount();
+}
+
+const pubForm = document.querySelector('#publishForm');
+if (pubForm) {
+  const titleEl = document.querySelector('#pubTitle');
+  const slugEl = document.querySelector('#pubSlug');
+  const typeEl = document.querySelector('#pubType');
+  const authorEl = document.querySelector('#pubAuthor');
+  const summaryEl = document.querySelector('#pubSummary');
+  const bodyEl = document.querySelector('#pubBody');
+  const versionEl = document.querySelector('#pubVersion');
+  const releaseEl = document.querySelector('#pubReleaseType');
+  const loaderEl = document.querySelector('#pubLoader');
+  const urlEl = document.querySelector('#pubUrl');
+  const changelogEl = document.querySelector('#pubChangelog');
+  const fileEl = document.querySelector('#pubFile');
+  const flagsEl = document.querySelector('#pubFlagsJson');
+  const flagStatusEl = document.querySelector('#pubFlagStatus');
+  const manifestEl = document.querySelector('#pubManifestOutput');
+  const issueLinkEl = document.querySelector('#pubIssueLink');
+
+  let slugManuallyEdited = false;
+  let uploadedFileName = '';
+
+  function validatePayloadFlags() {
+    const raw = flagsEl.value.trim();
+    if (!raw) {
+      flagStatusEl.classList.add('hidden');
+      flagStatusEl.textContent = '';
+      return { valid: true, parsed: null };
+    }
+    try {
+      const parsed = JSON.parse(raw);
+      if (!parsed || Array.isArray(parsed) || typeof parsed !== 'object') {
+        throw new Error('Top-level value must be a JSON object.');
+      }
+      const keys = Object.keys(parsed);
+      const matched = keys.filter(k => publishedAllowlist.includes(k)).length;
+      flagStatusEl.classList.remove('hidden');
+      flagStatusEl.textContent = `Allowlist check: ${matched}/${keys.length} keys matched published snapshot.`;
+      return { valid: true, parsed };
+    } catch (err) {
+      flagStatusEl.classList.remove('hidden');
+      flagStatusEl.textContent = `Invalid JSON: ${err.message}`;
+      return { valid: false, parsed: null };
+    }
+  }
+
+  function buildManifest() {
+    const title = titleEl.value.trim() || 'Untitled Package';
+    const slug = slugEl.value.trim() || slugify(title) || 'untitled-package';
+    const flagCheck = validatePayloadFlags();
+    const manifest = {
+      slug,
+      title,
+      project_type: typeEl.value,
+      author: authorEl.value.trim() || 'Anonymous',
+      summary: summaryEl.value.trim(),
+      body: bodyEl.value.trim(),
+      version: {
+        version_number: versionEl.value.trim() || '1.0.0',
+        version_type: releaseEl.value,
+        loaders: [loaderEl.value.trim()].filter(Boolean),
+        changelog: changelogEl.value.trim(),
+        primary_file: uploadedFileName || null
+      },
+      url: urlEl.value.trim() || null,
+      fast_flags: flagCheck.valid ? flagCheck.parsed : null
+    };
+    manifestEl.textContent = JSON.stringify(manifest, null, 2);
+    const issueTitle = encodeURIComponent(`[Package Submission] ${title} (v${manifest.version.version_number})`);
+    const issueBody = encodeURIComponent('```json\n' + JSON.stringify(manifest, null, 2) + '\n```');
+    issueLinkEl.href = `https://github.com/spitirairlines/Rodrinth/issues/new?title=${issueTitle}&body=${issueBody}`;
+    return manifest;
+  }
+
+  titleEl.addEventListener('input', () => {
+    if (!slugManuallyEdited) slugEl.value = slugify(titleEl.value);
+    buildManifest();
+  });
+  slugEl.addEventListener('input', () => {
+    slugManuallyEdited = Boolean(slugEl.value.trim());
+    slugEl.value = slugify(slugEl.value);
+    buildManifest();
+  });
+  fileEl.addEventListener('change', () => {
+    uploadedFileName = fileEl.files[0] ? fileEl.files[0].name : '';
+    buildManifest();
+  });
+  [typeEl, authorEl, summaryEl, bodyEl, versionEl, releaseEl, loaderEl, urlEl, changelogEl, flagsEl]
+    .forEach(el => el.addEventListener('input', buildManifest));
+
+  pubForm.addEventListener('submit', async e => {
+    e.preventDefault();
+    const check = validatePayloadFlags();
+    if (!check.valid) {
+      toast('Fix invalid Fast Flag JSON first');
+      return;
+    }
+    const manifest = buildManifest();
+    const existing = JSON.parse(localStorage.getItem(CUSTOM_STORAGE_KEY) || '[]');
+    const record = {
+      title: manifest.title,
+      slug: manifest.slug,
+      type: manifest.project_type,
+      author: manifest.author,
+      summary: manifest.summary,
+      body: manifest.body,
+      version: manifest.version.version_number,
+      releaseType: manifest.version.version_type,
+      loader: manifest.version.loaders[0] || '',
+      changelog: manifest.version.changelog,
+      url: manifest.url
+    };
+    const filtered = existing.filter(x => x.slug !== record.slug);
+    filtered.unshift(record);
+    localStorage.setItem(CUSTOM_STORAGE_KEY, JSON.stringify(filtered));
+    syncCustomProjectsIntoCatalog();
+    render();
+    try {
+      await navigator.clipboard.writeText(JSON.stringify(manifest, null, 2));
+    } catch {}
+    toast(`Published "${manifest.title}" locally & copied JSON`);
+  });
+
+  document.querySelector('#resetPublishForm').addEventListener('click', () => {
+    pubForm.reset();
+    slugManuallyEdited = false;
+    uploadedFileName = '';
+    buildManifest();
+    toast('Draft cleared');
+  });
+
+  document.querySelector('#clearCustomProjects').addEventListener('click', () => {
+    localStorage.removeItem(CUSTOM_STORAGE_KEY);
+    syncCustomProjectsIntoCatalog();
+    render();
+    toast('Cleared local custom packages');
+  });
+
+  buildManifest();
+}
+
+syncCustomProjectsIntoCatalog();
 renderPreset('robalt');
 render();

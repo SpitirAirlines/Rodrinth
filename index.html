@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#101510"><meta name="description" content="Rodrinth — Roblox optimization mods (Robalt, RoBoost, RoPace, RoCull, RoSync), Rodium allowlist checker, themes and fonts.">
+  <meta name="theme-color" content="#101510"><meta name="description" content="Rodrinth — Roblox optimization mods (Robalt, RoBoost, RoPace, RoCull, RoSync), Rodium allowlist checker, themes, fonts, and package builder.">
   <title>Rodrinth — Roblox, remixed.</title>
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><defs><linearGradient id='g' x1='0' y1='0' x2='1' y2='1'><stop offset='0%25' stop-color='%23d9ffab'/><stop offset='55%25' stop-color='%23a5f36d'/><stop offset='100%25' stop-color='%234da83a'/></linearGradient></defs><rect x='4' y='4' width='56' height='56' rx='15' fill='%23111913' stroke='%23a5f36d' stroke-width='2.5'/><polygon points='32,13 48,22.5 48,41.5 32,51 16,41.5 16,22.5' fill='none' stroke='url(%23g)' stroke-width='3'/><path d='M25 42V22h8.5c3.8 0 6.2 2 6.2 5.4 0 2.7-1.6 4.6-4.2 5.2l4.8 9.4h-4.6l-4.2-8.7h-2.4V42h-4.4zm4.4-12.1h3.8c1.6 0 2.5-.8 2.5-2.1 0-1.3-.9-2.1-2.5-2.1h-3.8v4.2z' fill='url(%23g)'/></svg>">
   <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -14,20 +14,27 @@
   <header class="topbar">
     <a class="brand" href="#home" aria-label="Rodrinth home"><span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 36 36" width="21" height="21" fill="none" xmlns="http://www.w3.org/2000/svg"><polygon points="18,3 31,10.5 31,25.5 18,33 5,25.5 5,10.5" stroke="currentColor" stroke-width="2.3" stroke-linejoin="round"/><path d="M13.5 25V11H19.5C22.3 11 24 12.4 24 14.9C24 16.9 22.8 18.3 20.8 18.8L24.4 25H20.8L17.6 19.2H16.7V25H13.5ZM16.7 16.5H19.3C20.4 16.5 21 15.9 21 14.9C21 13.9 20.4 13.3 19.3 13.3H16.7V16.5Z" fill="currentColor"/></svg></span><span>rod<span class="brand-accent">rinth</span></span><small>v4</small></a>
     <nav class="main-nav" aria-label="Main navigation">
-      <button class="nav-link active" data-view="discover">Discover</button>
-      <button class="nav-link" data-view="ro-opt">Optimizations</button>
-      <button class="nav-link" data-view="rodium">Rodium</button>
-      <button class="nav-link" data-view="themes">Themes</button>
-      <button class="nav-link" data-view="fonts">Fonts</button>
+      <button class="nav-link active" type="button" data-view="discover">Discover</button>
+      <button class="nav-link" type="button" data-view="ro-opt">Optimizations</button>
+      <button class="nav-link" type="button" data-view="rodium">Rodium</button>
+      <button class="nav-link" type="button" data-view="themes">Themes</button>
+      <button class="nav-link" type="button" data-view="fonts">Fonts</button>
     </nav>
-    <div class="top-actions"><button class="icon-btn" id="themeCycle" title="Cycle Rodrinth theme">◐</button><a class="github-link" href="https://github.com/spitirairlines/Rodrinth" target="_blank" rel="noreferrer">GitHub ↗</a></div>
+    <div class="top-actions"><button class="icon-btn" id="themeCycle" type="button" title="Cycle Rodrinth theme">◐</button><a class="github-link" href="https://github.com/spitirairlines/Rodrinth" target="_blank" rel="noreferrer">GitHub ↗</a></div>
   </header>
   <main id="home">
     <section class="hero" id="hero">
-      <div class="hero-copy"><div class="eyebrow"><span class="eyebrow-line"></span> THE ROBLOX OPTIMIZATION &amp; CUSTOMIZATION HUB</div><h1>Make Roblox<br><span>faster &amp; yours.</span></h1><p>Explore the full Rodrinth optimization suite — <strong>Robalt</strong>, <strong>RoBoost</strong>, <strong>RoPace</strong>, <strong>RoCull</strong>, and <strong>RoSync</strong> — alongside real Roblox tools, 24 website themes, and 36+ fonts.</p><div class="hero-buttons"><button class="primary-btn" data-jump="discover">Explore library <span>↗</span></button><button class="secondary-btn" data-jump="ro-opt">Optimization Suite</button></div><div class="hero-stats"><div><strong id="statCatalogCount">75+</strong><span>catalog items</span></div><i></i><div><strong>5</strong><span>optimization mods</span></div><i></i><div><strong>24</strong><span>site themes</span></div><i></i><div><strong>18</strong><span>allowlist flags</span></div></div></div>
+      <div class="hero-copy"><div class="eyebrow"><span class="eyebrow-line"></span> THE ROBLOX OPTIMIZATION &amp; CUSTOMIZATION HUB</div><h1>Make Roblox<br><span>faster &amp; yours.</span></h1><p>Explore the full Rodrinth optimization suite — <strong>Robalt</strong>, <strong>RoBoost</strong>, <strong>RoPace</strong>, <strong>RoCull</strong>, and <strong>RoSync</strong> — alongside real Roblox tools, 24 website themes, and 36+ fonts.</p><div class="hero-buttons"><button class="primary-btn" type="button" data-jump="discover">Explore library <span>↗</span></button><button class="secondary-btn" type="button" data-jump="ro-opt">Optimization Suite</button></div><div class="hero-stats"><div><strong id="statCatalogCount">92</strong><span>catalog items</span></div><i></i><div><strong>5</strong><span>optimization mods</span></div><i></i><div><strong>24</strong><span>site themes</span></div><i></i><div><strong>18</strong><span>allowlist flags</span></div></div></div>
       <div class="hero-art" aria-label="Abstract Rodrinth illustration"><div class="orbit orbit-one"></div><div class="orbit orbit-two"></div><div class="cube"><svg viewBox="0 0 64 64" width="84" height="84" fill="none" xmlns="http://www.w3.org/2000/svg"><polygon points="32,6 54,18.7 54,44.1 32,56.8 10,44.1 10,18.7" stroke="#182e17" stroke-width="3.4" stroke-linejoin="round"/><path d="M23.5 44V20H34.2C39.2 20 42.2 22.5 42.2 26.9C42.2 30.5 40 32.9 36.5 33.8L42.8 44H36.5L30.8 34.4H29.1V44H23.5ZM29.1 29.4H33.7C35.6 29.4 36.7 28.4 36.7 26.8C36.7 25.1 35.6 24.2 33.7 24.2H29.1V29.4Z" fill="#182e17"/></svg></div><div class="float-card card-top"><b>ROBALT &amp; ROBOOST</b><small>5 Allowlisted FPS Mods</small><span class="tiny-bars"><i></i><i></i><i></i><i></i><i></i></span></div><div class="float-card card-bottom"><span class="check">✓</span><div><b>RODIUM &amp; ROSYNC</b><small>100% Allowlist Verified</small></div></div><div class="spark spark-one">✳</div><div class="spark spark-two">✦</div></div>
     </section>
-    <section class="search-section" id="searchSection"><div class="section-heading"><div><div class="eyebrow">THE LIBRARY</div><h2 id="sectionTitle">Find your next favourite.</h2></div><span class="result-count" id="resultCount">Browse all items</span></div><div class="search-row"><label class="search-box"><span>⌕</span><input id="searchInput" type="search" placeholder="Search Robalt, RoBoost, RoPace, RoCull, RoSync, Comic Neue, themes..." autocomplete="off"><kbd>CTRL K</kbd></label><select id="sortSelect" aria-label="Sort results"><option value="featured">Featured</option><option value="az">A to Z</option><option value="za">Z to A</option></select></div><div class="filters" id="filters"><button class="filter-chip selected" data-filter="all">All</button><button class="filter-chip" data-filter="optimization">Optimizations</button><button class="filter-chip" data-filter="tool">Tools</button><button class="filter-chip" data-filter="theme">Themes</button><button class="filter-chip" data-filter="font">Fonts</button><button class="filter-chip" data-filter="guide">Guides</button></div><div class="catalog-grid" id="catalogGrid"></div><div class="empty-state hidden" id="emptyState"><span>⌕</span><h3>No matches found</h3><p>Try a different search term or category.</p></div></section>
+
+    <section class="search-section" id="searchSection">
+      <div class="section-heading"><div><div class="eyebrow">THE LIBRARY</div><h2 id="sectionTitle">Find your next favourite.</h2></div><span class="result-count" id="resultCount">Browse all items</span></div>
+      <div class="search-row"><label class="search-box"><span>⌕</span><input id="searchInput" type="search" placeholder="Search Robalt, RoBoost, RoPace, RoCull, RoSync, Comic Neue, themes..." autocomplete="off"><kbd>CTRL K</kbd></label><select id="sortSelect" aria-label="Sort results"><option value="featured">Featured</option><option value="az">A to Z</option><option value="za">Z to A</option></select></div>
+      <div class="filters" id="filters"><button class="filter-chip selected" type="button" data-filter="all">All</button><button class="filter-chip" type="button" data-filter="optimization">Optimizations</button><button class="filter-chip" type="button" data-filter="tool">Tools</button><button class="filter-chip" type="button" data-filter="theme">Themes</button><button class="filter-chip" type="button" data-filter="font">Fonts</button><button class="filter-chip" type="button" data-filter="guide">Guides</button></div>
+      <div class="catalog-grid" id="catalogGrid"></div>
+      <div class="empty-state hidden" id="emptyState"><span>⌕</span><h3>No matches found</h3><p>Try a different search term or category.</p></div>
+    </section>
 
     <section class="ro-opt-panel" id="roOptPanel">
       <div class="panel-intro">
@@ -47,18 +54,18 @@
           <h3>Select an Optimization Mod</h3>
           <p>Switch between individual Rodrinth optimization mods or combine them with <strong>RoSync</strong>. Every flag is verified against Roblox's published allowlist for Bloxstrap, Fishstrap, and <code>ClientAppSettings.json</code>.</p>
           <div class="preset-tabs" id="presetTabs" role="tablist" aria-label="Optimization mods">
-            <button class="preset-tab active" data-preset="robalt">⚗️ Robalt</button>
-            <button class="preset-tab" data-preset="roboost">🚀 RoBoost</button>
-            <button class="preset-tab" data-preset="ropace">⏱️ RoPace</button>
-            <button class="preset-tab" data-preset="rocull">✂️ RoCull</button>
-            <button class="preset-tab" data-preset="rosync">🔄 RoSync (Full Bundle)</button>
+            <button class="preset-tab active" type="button" data-preset="robalt">⚗️ Robalt</button>
+            <button class="preset-tab" type="button" data-preset="roboost">🚀 RoBoost</button>
+            <button class="preset-tab" type="button" data-preset="ropace">⏱️ RoPace</button>
+            <button class="preset-tab" type="button" data-preset="rocull">✂️ RoCull</button>
+            <button class="preset-tab" type="button" data-preset="rosync">🔄 RoSync (Full Bundle)</button>
           </div>
           <div class="preset-meta" id="presetMeta"></div>
           <pre class="preset-code" id="presetCode"></pre>
           <div class="checker-actions">
-            <button class="primary-btn small" id="copyPreset">Copy Mod JSON</button>
-            <button class="secondary-btn small" id="downloadPreset">Download ClientAppSettings.json</button>
-            <button class="secondary-btn small" id="verifyInRodium">Verify in Rodium ↓</button>
+            <button class="primary-btn small" id="copyPreset" type="button">Copy Mod JSON</button>
+            <button class="secondary-btn small" id="downloadPreset" type="button">Download ClientAppSettings.json</button>
+            <button class="secondary-btn small" id="verifyInRodium" type="button">Verify in Rodium ↓</button>
           </div>
         </article>
         <aside class="allowlist-card">
@@ -81,9 +88,106 @@
       </div>
     </section>
 
-    <section class="rodium-panel" id="rodiumPanel"><div class="panel-intro"><div><div class="eyebrow">ALLOWLIST VERIFICATION ENGINE</div><h2>Meet <span>Rodium.</span></h2><p>The fast, local Fast Flag validator. Paste any <code>ClientAppSettings.json</code> to filter out unsupported or restricted keys and export only flags confirmed on Roblox's published allowlist.</p></div><div class="rodium-symbol">R<span>↗</span></div></div><div class="rodium-grid"><article class="tool-feature"><div class="feature-top"><span class="tag green-tag">CONFIG CHECKER</span><span class="live-dot">LOCAL · IN YOUR BROWSER</span></div><h3>Fast Flag validator</h3><p>Paste a <code>ClientAppSettings.json</code> file or drop it below. Rodium checks each key against the Fast Flag names in Roblox's published allowlist and lets you export only matching entries.</p><textarea id="jsonInput" spellcheck="false" placeholder='Paste JSON here, e.g. {"FFlagDebugGraphicsPreferD3D11": true}'></textarea><div class="checker-actions"><label class="upload-btn">Choose JSON file<input type="file" id="jsonFile" accept=".json,application/json"></label><button class="primary-btn small" id="checkFlags">Check flags</button><button class="secondary-btn small" id="clearFlags">Clear</button></div><div id="flagResults" class="flag-results hidden" aria-live="polite"></div><div class="checker-foot">No upload. Your pasted file is processed locally in this page.</div></article><aside class="allowlist-card"><div class="allowlist-head"><div><span class="tag">ROBLOX PUBLISHED LIST</span><h3>Allowlist snapshot</h3></div><span class="shield">✓</span></div><p>These are the 18 names shown in Roblox's official September 29, 2025 announcement. Roblox says the list can change, so this is a published snapshot — not a live guarantee.</p><div class="allowlist-count"><strong>18</strong><span>published flag names</span></div><a href="https://devforum.roblox.com/t/allowlist-for-local-client-configuration-via-fast-flags/3966569" target="_blank" rel="noreferrer">Read Roblox's announcement ↗</a></aside></div></section>
+    <section class="rodium-panel" id="rodiumPanel"><div class="panel-intro"><div><div class="eyebrow">ALLOWLIST VERIFICATION ENGINE</div><h2>Meet <span>Rodium.</span></h2><p>The fast, local Fast Flag validator. Paste any <code>ClientAppSettings.json</code> to filter out unsupported or restricted keys and export only flags confirmed on Roblox's published allowlist.</p></div><div class="rodium-symbol">R<span>↗</span></div></div><div class="rodium-grid"><article class="tool-feature"><div class="feature-top"><span class="tag green-tag">CONFIG CHECKER</span><span class="live-dot">LOCAL · IN YOUR BROWSER</span></div><h3>Fast Flag validator</h3><p>Paste a <code>ClientAppSettings.json</code> file or drop it below. Rodium checks each key against the Fast Flag names in Roblox's published allowlist and lets you export only matching entries.</p><textarea id="jsonInput" spellcheck="false" placeholder='Paste JSON here, e.g. {"FFlagDebugGraphicsPreferD3D11": true}'></textarea><div class="checker-actions"><label class="upload-btn">Choose JSON file<input type="file" id="jsonFile" accept=".json,application/json"></label><button class="primary-btn small" id="checkFlags" type="button">Check flags</button><button class="secondary-btn small" id="clearFlags" type="button">Clear</button></div><div id="flagResults" class="flag-results hidden" aria-live="polite"></div><div class="checker-foot">No upload. Your pasted file is processed locally in this page.</div></article><aside class="allowlist-card"><div class="allowlist-head"><div><span class="tag">ROBLOX PUBLISHED LIST</span><h3>Allowlist snapshot</h3></div><span class="shield">✓</span></div><p>These are the 18 names shown in Roblox's official September 29, 2025 announcement. Roblox says the list can change, so this is a published snapshot — not a live guarantee.</p><div class="allowlist-count"><strong>18</strong><span>published flag names</span></div><a href="https://devforum.roblox.com/t/allowlist-for-local-client-configuration-via-fast-flags/3966569" target="_blank" rel="noreferrer">Read Roblox's announcement ↗</a></aside></div></section>
+
+    <section class="publish-panel" id="publishPanel">
+      <div class="panel-intro">
+        <div>
+          <div class="eyebrow">RODRINTH STUDIO · PACKAGE &amp; VERSION BUILDER</div>
+          <h2>Publish a <span>Rodrinth Package.</span></h2>
+          <p>Structure a project and version release with type, slug, summary, description, version number, release channel, changelog, file name, and allowlist-checked Fast Flags.</p>
+        </div>
+        <button class="secondary-btn small" type="button" id="resetPublishForm">Reset Draft</button>
+      </div>
+
+      <form class="publish-grid" id="publishForm">
+        <div class="publish-main">
+          <div class="publish-step">
+            <span class="step-num">01</span>
+            <h3>Project Details</h3>
+            <div class="field-row">
+              <label>Project Type
+                <select id="pubType">
+                  <option value="optimization">Optimization Mod</option>
+                  <option value="theme">Theme</option>
+                  <option value="font">Font Pack</option>
+                  <option value="tool">Tool</option>
+                  <option value="guide">Guide</option>
+                </select>
+              </label>
+              <label>Project Title
+                <input id="pubTitle" type="text" required placeholder="e.g. RoFrame Ultra">
+              </label>
+            </div>
+            <div class="field-row">
+              <label>Slug (ID)
+                <input id="pubSlug" type="text" required pattern="^[a-z0-9_-]{3,64}$" placeholder="roframe-ultra">
+              </label>
+              <label>Author / Handle
+                <input id="pubAuthor" type="text" required placeholder="e.g. Artin (PWR_4RT1N)">
+              </label>
+            </div>
+            <label>Short Summary
+              <input id="pubSummary" type="text" maxlength="160" required placeholder="Concise description shown on catalog cards.">
+            </label>
+            <label>Long Description / Notes
+              <textarea id="pubBody" rows="3" placeholder="Compatibility notes, performance impact, or setup instructions."></textarea>
+            </label>
+          </div>
+
+          <div class="publish-step">
+            <span class="step-num">02</span>
+            <h3>Initial Version &amp; File</h3>
+            <div class="field-row">
+              <label>Version Number
+                <input id="pubVersion" type="text" required value="1.0.0" placeholder="1.0.0">
+              </label>
+              <label>Release Channel
+                <select id="pubReleaseType">
+                  <option value="release">Release</option>
+                  <option value="beta">Beta</option>
+                  <option value="alpha">Alpha</option>
+                </select>
+              </label>
+            </div>
+            <div class="field-row">
+              <label>Target / Client
+                <input id="pubLoader" type="text" value="ClientAppSettings.json / Bloxstrap" placeholder="Bloxstrap, Fishstrap, Browser...">
+              </label>
+              <label>Project or Download URL
+                <input id="pubUrl" type="url" placeholder="https://github.com/...">
+              </label>
+            </div>
+            <label>Version Changelog
+              <input id="pubChangelog" type="text" placeholder="Initial allowlist-checked release.">
+            </label>
+            <label>Primary File (optional .json, .zip, .ttf, .otf)
+              <input id="pubFile" type="file">
+            </label>
+            <label>Fast Flag JSON Payload (optional — checked against allowlist)
+              <textarea id="pubFlagsJson" rows="4" spellcheck="false" placeholder='{"FFlagDebugGraphicsPreferD3D11": true}'></textarea>
+            </label>
+            <div id="pubFlagStatus" class="pub-status hidden"></div>
+          </div>
+
+          <div class="checker-actions">
+            <button class="primary-btn small" type="submit">Publish to Library + Copy JSON</button>
+            <button class="secondary-btn small" type="button" id="clearCustomProjects">Clear Local Drafts</button>
+            <a class="secondary-btn small" id="pubIssueLink" href="https://github.com/spitirairlines/Rodrinth/issues/new" target="_blank" rel="noreferrer">Open GitHub Submission ↗</a>
+          </div>
+        </div>
+
+        <aside class="publish-preview">
+          <span class="tag green-tag">LIVE PACKAGE MANIFEST</span>
+          <h3>Generated Entry</h3>
+          <p>Updates live as you fill out the form and copies ready-to-paste JSON on publish.</p>
+          <pre class="preset-code" id="pubManifestOutput">{}</pre>
+        </aside>
+      </form>
+    </section>
+
     <section class="note-strip"><span class="note-icon">i</span><p><strong>Quick reality check:</strong> Roblox doesn't have a general Fabric-style mod API. Fast Flags outside Roblox's allowlist are ignored by the Player client. Every optimization mod in Rodrinth respects Roblox's official allowlist.</p><a href="https://devforum.roblox.com/t/allowlist-for-local-client-configuration-via-fast-flags/3966569" target="_blank" rel="noreferrer">Source ↗</a></section>
-    <section class="community-cta"><div><div class="eyebrow">BUILT FOR THE COMMUNITY</div><h2>Have something worth sharing?</h2><p>Rodrinth is created by Artin (PWR_toxics8 · PWR_4RT1N). Community submissions, accounts, and hosted mod uploads are actively in development.</p></div><a class="secondary-btn" href="#roOptPanel">Try the Optimization Suite ↗</a></section>
+    <section class="community-cta"><div><div class="eyebrow">BUILT FOR THE COMMUNITY</div><h2>Have something worth sharing?</h2><p>Rodrinth is created by Artin (PWR_toxics8 · PWR_4RT1N). Use the package builder above to test entries locally or prepare a submission for the repository.</p></div><a class="secondary-btn" href="#publishPanel">Build a Package ↗</a></section>
   </main>
   <footer>
     <div class="footer-col">

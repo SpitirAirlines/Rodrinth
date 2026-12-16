@@ -200,15 +200,46 @@ let activeFilter='all', activeView='discover', activePreset='robalt';
 
 document.querySelector('#statCatalogCount').textContent = `${items.length}`;
 
+function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+
 function render(){
-  let q=search.value.trim().toLowerCase();
-  let data=items.filter(x=>(activeFilter==='all'||x.type===activeFilter)&&(`${x.name} ${x.desc} ${x.badge} ${x.type} ${x.source}`).toLowerCase().includes(q));
-  if(sort.value==='az')data.sort((a,b)=>a.name.localeCompare(b.name));
-  if(sort.value==='za')data.sort((a,b)=>b.name.localeCompare(a.name));
-  grid.innerHTML=data.map(x=>`<article class="item-card"><div class="item-head"><div class="item-icon" ${x.font?`style="font-family:'${x.font}'"`:''}>${x.icon}</div><span class="item-badge">${x.badge}</span></div><h3 ${x.font?`style="font-family:'${x.font}'"`:''}>${x.name}</h3><p ${x.font?`style="font-family:'${x.font}'"`:''}>${x.type==='font'?`The quick brown fox jumps over the lazy dog. ${x.desc}`:x.desc}</p><div class="item-foot"><span class="item-type">${x.source}</span>${x.theme?`<button class="item-link" data-theme-pick="${x.theme}">Apply theme ↗</button>`:x.type==='font'?`<button class="item-link" data-font-pick="${x.font}">Preview font ↗</button>`:x.presetKey?`<button class="item-link" data-mod-pick="${x.presetKey}">Load mod ↗</button>`:`<a class="item-link" href="${x.url}" ${x.url.startsWith('#')?'':'target="_blank" rel="noreferrer"'}>${x.url.startsWith('#')?'Open tool ↗':'Project page ↗'}</a>`}</div></article>`).join('');
-  count.textContent=`${data.length} ${data.length===1?'item':'items'} found`;
-  empty.classList.toggle('hidden',data.length!==0);
-  grid.classList.toggle('hidden',data.length===0);
+  try {
+    const q = search.value.trim().toLowerCase();
+    const data = items.filter(
+      (x) =>
+        (activeFilter === 'all' || x.type === activeFilter) &&
+        (`${x.name} ${x.desc} ${x.badge} ${x.type} ${x.source}`).toLowerCase().includes(q)
+    );
+    if (sort.value === 'az') data.sort((a, b) => a.name.localeCompare(b.name));
+    if (sort.value === 'za') data.sort((a, b) => b.name.localeCompare(a.name));
+
+    grid.innerHTML = data
+      .map((x) => {
+        const fontStyle = x.font ? `style="font-family:'${escapeHtml(x.font)}', sans-serif"` : '';
+        const bodyText = x.type === 'font' ? `The quick brown fox jumps over the lazy dog. ${x.desc}` : x.desc;
+        let actionHtml = '';
+
+        if (x.theme) {
+          actionHtml = `<button class="item-link" type="button" data-theme-pick="${escapeHtml(x.theme)}">Apply theme ↗</button>`;
+        } else if (x.type === 'font' && x.font) {
+          actionHtml = `<button class="item-link" type="button" data-font-pick="${escapeHtml(x.font)}">Preview font ↗</button>`;
+        } else if (x.presetKey) {
+          actionHtml = `<button class="item-link" type="button" data-mod-pick="${escapeHtml(x.presetKey)}">Load mod ↗</button>`;
+        } else {
+          const isAnchor = x.url.startsWith('#');
+          actionHtml = `<a class="item-link" href="${escapeHtml(x.url)}" ${isAnchor ? '' : 'target="_blank" rel="noreferrer"'}>${isAnchor ? 'Open tool ↗' : 'Project page ↗'}</a>`;
+        }
+
+        return `<article class="item-card"><div class="item-head"><div class="item-icon" ${fontStyle}>${x.icon}</div><span class="item-badge">${escapeHtml(x.badge)}</span></div><h3 ${fontStyle}>${escapeHtml(x.name)}</h3><p ${fontStyle}>${escapeHtml(bodyText)}</p><div class="item-foot"><span class="item-type">${escapeHtml(x.source)}</span>${actionHtml}</div></article>`;
+      })
+      .join('');
+
+    count.textContent = `${data.length} ${data.length === 1 ? 'item' : 'items'} found`;
+    empty.classList.toggle('hidden', data.length !== 0);
+    grid.classList.toggle('hidden', data.length === 0);
+  } catch (err) {
+    console.error('Rodrinth render error:', err);
+  }
 }
 
 function setFilter(f){activeFilter=f;document.querySelectorAll('.filter-chip').forEach(b=>b.classList.toggle('selected',b.dataset.filter===f));render()}
@@ -236,7 +267,7 @@ function renderPreset(key){
   activePreset=key;
   const p=optimizationMods[key];
   document.querySelectorAll('.preset-tab').forEach(t=>t.classList.toggle('active',t.dataset.preset===key));
-  document.querySelector('#presetMeta').innerHTML=`<strong>${p.title}</strong> · ${Object.keys(p.flags).length} allowlisted flags — <span>${p.summary}</span>`;
+  document.querySelector('#presetMeta').innerHTML=`<strong>${escapeHtml(p.title)}</strong> · ${Object.keys(p.flags).length} allowlisted flags — <span>${escapeHtml(p.summary)}</span>`;
   document.querySelector('#presetCode').textContent=JSON.stringify(p.flags,null,2);
 }
 document.querySelectorAll('.preset-tab').forEach(t=>t.addEventListener('click',()=>renderPreset(t.dataset.preset)));
@@ -269,9 +300,15 @@ function toast(msg){const t=document.querySelector('#toast');t.textContent=msg;t
 
 grid.addEventListener('click',e=>{
   const t=e.target.closest('[data-theme-pick]');
-  if(t){applyTheme(t.dataset.themePick);toast(`Applied ${t.dataset.themePick} theme`)}
+  if(t){applyTheme(t.dataset.themePick);toast(`Applied ${t.dataset.themePick} theme`);return;}
   const f=e.target.closest('[data-font-pick]');
-  if(f){document.documentElement.style.setProperty('--font',`'${f.dataset.fontPick}',sans-serif`);toast(`Previewing ${f.dataset.fontPick}`)}
+  if(f&&f.dataset.fontPick&&f.dataset.fontPick!=='undefined'){
+    const stack=`'${f.dataset.fontPick}', sans-serif`;
+    document.documentElement.style.setProperty('--font',stack);
+    document.body.style.fontFamily=stack;
+    toast(`Previewing ${f.dataset.fontPick}`);
+    return;
+  }
   const m=e.target.closest('[data-mod-pick]');
   if(m){renderPreset(m.dataset.modPick);document.querySelector('#roOptPanel').scrollIntoView({behavior:'smooth'});toast(`Loaded ${optimizationMods[m.dataset.modPick].title}`)}
 });
@@ -282,7 +319,6 @@ const input=document.querySelector('#jsonInput'),results=document.querySelector(
 document.querySelector('#jsonFile').addEventListener('change',async e=>{const f=e.target.files[0];if(!f)return;input.value=await f.text();toast(`Loaded ${f.name} locally`)});
 document.querySelector('#clearFlags').addEventListener('click',()=>{input.value='';results.classList.add('hidden');results.innerHTML='';cleanConfig={};document.querySelector('#jsonFile').value=''});
 document.querySelector('#checkFlags').addEventListener('click',()=>{try{const obj=JSON.parse(input.value);if(!obj||Array.isArray(obj)||typeof obj!=='object')throw new Error('Expected a JSON object at the top level.');const entries=Object.entries(obj);const allowed=entries.filter(([k])=>publishedAllowlist.includes(k));const blocked=entries.filter(([k])=>!publishedAllowlist.includes(k));cleanConfig=Object.fromEntries(allowed);results.classList.remove('hidden');results.innerHTML=`<div class="flag-summary"><strong>${allowed.length} matched</strong> · ${blocked.length} not found in this published snapshot · ${entries.length} total</div><div class="flag-list">${entries.map(([k])=>`<div class="flag-row ${publishedAllowlist.includes(k)?'allowed':'blocked'}"><span>${escapeHtml(k)}</span><span>${publishedAllowlist.includes(k)?'MATCHED':'NOT LISTED'}</span></div>`).join('')}</div><button class="secondary-btn small copy-clean" id="copyClean">Copy matched entries as JSON</button>`;document.querySelector('#copyClean').addEventListener('click',async()=>{await navigator.clipboard.writeText(JSON.stringify(cleanConfig,null,2));toast('Matched entries copied')});}catch(err){results.classList.remove('hidden');results.innerHTML=`<div class="flag-summary" style="color:#ffaaaa">JSON error: ${escapeHtml(err.message)}</div>`}});
-function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 document.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k'){e.preventDefault();search.focus()}});
 
 renderPreset('robalt');

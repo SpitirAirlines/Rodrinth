@@ -1,4 +1,4 @@
-name: Auto-Publish Community Package
+name: Publish Rodrinth Package
 
 on:
   issues:
@@ -8,122 +8,182 @@ permissions:
   contents: write
   issues: write
 
+# Serialize runs so two approvals never push at the same time
+concurrency:
+  group: publish-package
+  cancel-in-progress: false
+
 jobs:
   publish:
-    # Remove the `github.event.action == 'labeled'` line if you want instant auto-publish without manual review
-    if: >
+    # Only run for [Package Submission] issues when the "approved" label is applied.
+    # "opened" events are skipped entirely, so no red/failed runs pile up.
+    if: >-
       startsWith(github.event.issue.title, '[Package Submission]') &&
-      (github.event.action == 'labeled' && github.event.label.name == 'approved')
+      github.event.action == 'labeled' &&
+      github.event.label.name == 'approved'
     runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      REPO: ${{ github.repository }}
+      ISSUE_NUMBER: ${{ github.event.issue.number }}
+      DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+
     steps:
-      - name: Clone repository into /tmp/repo
-        env:
-          REPO_URL: https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git
+      # actions/checkout fails on SHA-256 repos, so clone manually outside the workspace
+      - name: Clone repository (SHA-256 workaround)
         run: |
-          cd /tmp
-          rm -rf /tmp/repo
-          git clone --depth=1 "$REPO_URL" /tmp/repo
-          cd /tmp/repo
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git clone --depth=1 "https://x-access-token:${GH_TOKEN}@github.com/${REPO}.git" /tmp/repo
 
-      - name: Validate and update community-mods.json
+      - name: Validate and upsert submission
+        id: validate
         working-directory: /tmp/repo
         env:
+          # Passed via env (never interpolated into the script) to prevent injection
           ISSUE_BODY: ${{ github.event.issue.body }}
-          ISSUE_NUMBER: ${{ github.event.issue.number }}
         run: |
-          node -e '
-            const fs = require("fs");
-            const body = process.env.ISSUE_BODY || "";
-            // 1. Block oversized spam payloads
-            if (body.length > 20000) {
-              throw new Error("Submission rejected: payload too large (max 20KB).");
-            }
-            const match = body.match(/```json\s*([\s\S]*?)\s*```/);
-            if (!match) {
-              throw new Error("Submission rejected: no ```json block found.");
-            }
-            const pkg = JSON.parse(match[1]);
-            // 2. Block missing, short, or placeholder titles/slugs
-            const banned = ["untitled", "untitled-package", "test", "example", "package"];
-            const title = String(pkg.title || "").trim();
-            const slug = String(pkg.slug || "").trim().toLowerCase();
-            if (title.length < 3 || banned.includes(title.toLowerCase())) {
-              throw new Error("Submission rejected: invalid or placeholder title.");
-            }
-            if (!/^[a-z0-9-]{3,64}$/.test(slug) || banned.includes(slug)) {
-              throw new Error("Submission rejected: invalid or placeholder slug.");
-            }
-            // 3. Enforce allowed project types
-            const allowedTypes = ["optimization", "theme", "font", "tool", "guide"];
-            if (!allowedTypes.includes(pkg.project_type)) {
-              throw new Error("Submission rejected: invalid project_type.");
-            }
-            // 4. Require basic metadata
-            if (!pkg.author || String(pkg.author).trim().length < 2) {
-              throw new Error("Submission rejected: missing author.");
-            }
-            if (!pkg.summary || String(pkg.summary).trim().length < 10) {
-              throw new Error("Submission rejected: summary must be at least 10 characters.");
-            }
-            // 5. Block unsafe URLs
-            if (pkg.url && !/^https?:\/\//i.test(String(pkg.url).trim())) {
-              throw new Error("Submission rejected: URL must start with http:// or https://");
-            }
-            const cleanPkg = {
-              slug,
-              title,
-              project_type: pkg.project_type,
-              author: String(pkg.author).trim().slice(0, 60),
-              summary: String(pkg.summary).trim().slice(0, 300),
-              body: String(pkg.body || "").trim().slice(0, 4000),
-              version: {
-                version_number: String(pkg.version?.version_number || "1.0.0").trim().slice(0, 20),
-                version_type: ["release", "beta", "alpha"].includes(pkg.version?.version_type)
-                  ? pkg.version.version_type
-                  : "release",
-                loaders: Array.isArray(pkg.version?.loaders)
-                  ? pkg.version.loaders.slice(0, 5).map(String)
-                  : [],
-                changelog: String(pkg.version?.changelog || "").trim().slice(0, 1000),
-                primary_file: pkg.version?.primary_file ? String(pkg.version.primary_file).slice(0, 120) : null
-              },
-              url: pkg.url ? String(pkg.url).trim().slice(0, 300) : null,
-              fast_flags: (pkg.fast_flags && typeof pkg.fast_flags === "object" && !Array.isArray(pkg.fast_flags))
-                ? pkg.fast_flags
-                : null
-            };
-            const file = "community-mods.json";
-            const list = fs.existsSync(file) ? JSON.parse(fs.readFileSync(file, "utf8")) : [];
-            const idx = list.findIndex(x => x.slug === cleanPkg.slug);
-            if (idx >= 0) list[idx] = cleanPkg;
-            else list.unshift(cleanPkg);
-            fs.writeFileSync(file, JSON.stringify(list, null, 2) + "\n");
-          '
+          node <<'NODE'
+          const fs = require('fs');
 
-      - name: Commit and push community-mods.json
+          const out = (k, v) =>
+            fs.appendFileSync(process.env.GITHUB_OUTPUT, `${k}=${String(v).replace(/\r?\n/g, ' ')}\n`);
+          const fail = (reason) => {
+            out('valid', 'false');
+            out('reason', reason);
+            process.exit(0); // exit green; the next step comments and closes the issue
+          };
+
+          // ---- Security wall ----
+          const body = process.env.ISSUE_BODY || '';
+          if (body.length > 20000) fail('The submission is larger than 20,000 characters.');
+
+          const match = body.match(/```json\s*([\s\S]*?)```/i);
+          if (!match) fail('No valid ```json manifest block was found in the issue body.');
+
+          let raw;
+          try {
+            raw = JSON.parse(match[1]);
+          } catch (e) {
+            fail('The JSON manifest could not be parsed: ' + e.message);
+          }
+          if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
+            fail('The manifest must be a single JSON object.');
+          }
+
+          // Strip HTML tags and control characters, then trim
+          const str = (v, max) =>
+            (typeof v === 'string'
+              ? v.replace(/<[^>]*>/g, '').replace(/[\u0000-\u001f\u007f]/g, ' ').trim()
+              : ''
+            ).slice(0, max);
+
+          const title = str(raw.title, 120);
+          const slug = str(raw.slug, 64);
+          const author = str(raw.author, 80);
+          const summary = str(raw.summary, 300);
+          const project_type = str(raw.project_type, 32);
+
+          const PLACEHOLDERS = new Set(['untitled', 'untitled-package', 'test', 'example', 'package']);
+          const slugify = (s) => s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+
+          if (title.length < 3) fail('Title is missing or shorter than 3 characters.');
+          if (PLACEHOLDERS.has(title.toLowerCase()) || PLACEHOLDERS.has(slugify(title))) {
+            fail('Title is a placeholder. Please use a real package name.');
+          }
+          if (slug.length < 3) fail('Slug is missing or shorter than 3 characters.');
+          if (PLACEHOLDERS.has(slug)) fail('Slug is a placeholder. Please use a real slug.');
+          if (!/^[a-z0-9-]{3,64}$/.test(slug)) {
+            fail('Slug must be 3-64 characters: lowercase letters, numbers and hyphens only.');
+          }
+
+          const TYPES = ['optimization', 'theme', 'font', 'tool', 'guide'];
+          if (!TYPES.includes(project_type)) {
+            fail('project_type must be one of: ' + TYPES.join(', ') + '.');
+          }
+          if (author.length < 2) fail('Author is missing or shorter than 2 characters.');
+          if (summary.length < 10) fail('Summary is missing or shorter than 10 characters.');
+
+          // Optional URL fields: EDIT this list to match your real schema
+          const URL_FIELDS = ['download_url', 'source_url', 'homepage_url', 'image_url'];
+          const urls = {};
+          for (const f of URL_FIELDS) {
+            const v = str(raw[f], 500);
+            if (!v) continue;
+            if (!/^https?:\/\/[^\s]+$/i.test(v)) fail(`"${f}" must start with http:// or https://.`);
+            urls[f] = v;
+          }
+
+          const entry = { slug, title, author, summary, project_type, ...urls };
+          const description = str(raw.description, 2000);
+          const version = str(raw.version, 32);
+          if (description) entry.description = description;
+          if (version) entry.version = version;
+          if (Array.isArray(raw.tags)) {
+            const tags = raw.tags.map((t) => str(t, 30)).filter(Boolean).slice(0, 10);
+            if (tags.length) entry.tags = tags;
+          }
+
+          // ---- Upsert by slug ----
+          const FILE = 'community-mods.json';
+          let db = [];
+          if (fs.existsSync(FILE)) {
+            db = JSON.parse(fs.readFileSync(FILE, 'utf8')); // a corrupt DB should fail loudly
+            if (!Array.isArray(db)) throw new Error(FILE + ' must contain a JSON array.');
+          }
+
+          const now = new Date().toISOString();
+          const idx = db.findIndex((p) => p && p.slug === slug);
+          if (idx >= 0) {
+            entry.created_at = db[idx].created_at || now;
+            entry.updated_at = now;
+            db[idx] = entry;
+            out('action', 'updated');
+          } else {
+            entry.created_at = now;
+            entry.updated_at = now;
+            db.push(entry);
+            out('action', 'added');
+          }
+
+          fs.writeFileSync(FILE, JSON.stringify(db, null, 2) + '\n');
+          out('valid', 'true');
+          out('slug', slug);
+          out('title', title);
+          NODE
+
+      - name: Commit and push
+        if: steps.validate.outputs.valid == 'true'
         working-directory: /tmp/repo
+        env:
+          SLUG: ${{ steps.validate.outputs.slug }}
+          ACTION: ${{ steps.validate.outputs.action }}
         run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git config user.name "rodrinth-bot"
+          git config user.email "rodrinth-bot@users.noreply.github.com"
           git add community-mods.json
-          git commit -m "chore: publish approved package from issue #${{ github.event.issue.number }}" || exit 0
-          git push
+          if git diff --cached --quiet; then
+            echo "No changes to commit."
+          else
+            git commit -m "Package ${ACTION}: ${SLUG}"
+            git push origin "HEAD:${DEFAULT_BRANCH}"
+          fi
 
-      - name: Close issue with confirmation
-        uses: actions/github-script@v7
-        with:
-          script: |
-            await github.rest.issues.createComment({
-              owner: context.repo.owner,
-              repo: context.repo.repo,
-              issue_number: context.issue.number,
-              body: "Approved and published to `community-mods.json`! It will appear live on Rodrinth once GitHub Pages finishes deploying."
-            });
-            await github.rest.issues.update({
-              owner: context.repo.owner,
-              repo: context.repo.repo,
-              issue_number: context.issue.number,
-              state: "closed"
-            });
+      - name: Comment and close (published)
+        if: steps.validate.outputs.valid == 'true'
+        working-directory: /tmp/repo
+        env:
+          TITLE: ${{ steps.validate.outputs.title }}
+          ACTION: ${{ steps.validate.outputs.action }}
+        run: |
+          gh issue comment "$ISSUE_NUMBER" --repo "$REPO" \
+            --body "Package **${TITLE}** was ${ACTION} in the Rodrinth catalog. It should appear on the site within a minute or two. Thanks for contributing!"
+          gh issue close "$ISSUE_NUMBER" --repo "$REPO" --reason completed
+
+      - name: Comment and close (invalid)
+        if: steps.validate.outputs.valid == 'false'
+        working-directory: /tmp/repo
+        env:
+          REASON: ${{ steps.validate.outputs.reason }}
+        run: |
+          gh issue comment "$ISSUE_NUMBER" --repo "$REPO" \
+            --body "This submission could not be published: ${REASON}. Please fix it and open a new **[Package Submission]** issue."
+          gh issue close "$ISSUE_NUMBER" --repo "$REPO" --reason "not planned"

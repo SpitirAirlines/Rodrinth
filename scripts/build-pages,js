@@ -1,0 +1,138 @@
+#!/usr/bin/env node
+/**
+ * Generates one static, crawlable HTML page per package plus sitemap.xml.
+ * Run from the repo root:  node scripts/build-pages.js
+ * Reads community-mods.json, writes packages/<slug>.html and sitemap.xml.
+ */
+const fs = require('fs');
+const path = require('path');
+
+const BASE = 'https://spitirairlines.github.io/Rodrinth';
+const SITE = 'Rodrinth';
+const ROOT = process.cwd();
+const DB = path.join(ROOT, 'community-mods.json');
+const OUT_DIR = path.join(ROOT, 'packages');
+
+const SAFE_SLUG = /^[a-z0-9-]{3,64}$/;
+const SAFE_URL = /^https?:\/\/[^\s]+$/i;
+
+const esc = (s) =>
+  String(s ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+
+const TYPE_LABELS = {
+  optimization: 'Optimization',
+  theme: 'Theme',
+  font: 'Font',
+  tool: 'Tool',
+  guide: 'Guide',
+};
+
+if (!fs.existsSync(DB)) {
+  console.error('community-mods.json not found');
+  process.exit(1);
+}
+
+const db = JSON.parse(fs.readFileSync(DB, 'utf8'));
+if (!Array.isArray(db)) {
+  console.error('community-mods.json must be an array');
+  process.exit(1);
+}
+
+const packages = db.filter((p) => p && typeof p.slug === 'string' && SAFE_SLUG.test(p.slug));
+
+function page(p) {
+  const title = `${p.title} | ${SITE}`;
+  const desc = String(p.summary || '').slice(0, 160);
+  const url = `${BASE}/packages/${p.slug}.html`;
+  const type = TYPE_LABELS[p.project_type] || p.project_type || 'Package';
+
+  const links = [];
+  if (SAFE_URL.test(p.download_url || '')) links.push(['Download', p.download_url]);
+  if (SAFE_URL.test(p.source_url || '')) links.push(['Source', p.source_url]);
+  if (SAFE_URL.test(p.homepage_url || '')) links.push(['Homepage', p.homepage_url]);
+
+  const image = SAFE_URL.test(p.image_url || '') ? p.image_url : '';
+  const tags = Array.isArray(p.tags) ? p.tags : [];
+
+  return `<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>${esc(title)}</title>
+<meta name="description" content="${esc(desc)}">
+<link rel="canonical" href="${esc(url)}">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="${SITE}">
+<meta property="og:title" content="${esc(title)}">
+<meta property="og:description" content="${esc(desc)}">
+<meta property="og:url" content="${esc(url)}">
+${image ? `<meta property="og:image" content="${esc(image)}">\n` : ''}<meta name="twitter:card" content="summary">
+<style>
+  :root { --bg:#ffffff; --fg:#1a1a1a; --muted:#666; --accent:#2563eb; --card:#f5f5f7; }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg:#111; --fg:#eee; --muted:#aaa; --accent:#6ea8ff; --card:#1c1c1e; }
+  }
+  body { margin:0; background:var(--bg); color:var(--fg); font:16px/1.6 system-ui, sans-serif; }
+  main { max-width:720px; margin:0 auto; padding:24px 16px 64px; }
+  a { color:var(--accent); }
+  .badge { display:inline-block; padding:2px 10px; border-radius:999px; background:var(--card); font-size:13px; }
+  .muted { color:var(--muted); }
+  .card { background:var(--card); border-radius:12px; padding:16px; margin:16px 0; }
+  img { max-width:100%; height:auto; border-radius:8px; }
+  .links a { display:inline-block; margin:0 12px 8px 0; }
+</style>
+</head>
+<body>
+<main>
+  <p><a href="${BASE}/">&larr; Back to ${SITE}</a></p>
+  <h1>${esc(p.title)}</h1>
+  <p><span class="badge">${esc(type)}</span>${p.version ? ` <span class="muted">v${esc(p.version)}</span>` : ''}</p>
+  <p class="muted">By ${esc(p.author)}</p>
+  ${image ? `<img src="${esc(image)}" alt="${esc(p.title)} preview">` : ''}
+  <p>${esc(p.summary)}</p>
+  ${p.description ? `<div class="card">${esc(p.description).replace(/\n/g, '<br>')}</div>` : ''}
+  ${links.length ? `<p class="links">${links.map(([label, href]) => `<a href="${esc(href)}" rel="noopener nofollow ugc">${label}</a>`).join('')}</p>` : ''}
+  ${tags.length ? `<p class="muted">Tags: ${tags.map(esc).join(', ')}</p>` : ''}
+</main>
+</body>
+</html>
+`;
+}
+
+// Write package pages
+fs.mkdirSync(OUT_DIR, { recursive: true });
+const keep = new Set();
+for (const p of packages) {
+  const file = `${p.slug}.html`;
+  fs.writeFileSync(path.join(OUT_DIR, file), page(p));
+  keep.add(file);
+}
+
+// Remove pages for packages that no longer exist
+for (const f of fs.readdirSync(OUT_DIR)) {
+  if (f.endsWith('.html') && !keep.has(f)) fs.unlinkSync(path.join(OUT_DIR, f));
+}
+
+// Sitemap
+const today = new Date().toISOString().slice(0, 10);
+const urls = [{ loc: `${BASE}/`, lastmod: today }];
+for (const p of packages) {
+  urls.push({
+    loc: `${BASE}/packages/${p.slug}.html`,
+    lastmod: (p.updated_at || p.created_at || today).slice(0, 10),
+  });
+}
+const sitemap =
+  `<?xml version="1.0" encoding="UTF-8"?>\n` +
+  `<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n` +
+  urls.map((u) => `  <url><loc>${esc(u.loc)}</loc><lastmod>${esc(u.lastmod)}</lastmod></url>`).join('\n') +
+  `\n</urlset>\n`;
+fs.writeFileSync(path.join(ROOT, 'sitemap.xml'), sitemap);
+
+console.log(`Built ${packages.length} package pages and sitemap.xml`);

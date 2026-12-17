@@ -8,15 +8,12 @@ permissions:
   contents: write
   issues: write
 
-# Serialize runs so two approvals never push at the same time
 concurrency:
   group: publish-package
   cancel-in-progress: false
 
 jobs:
   publish:
-    # Only run for [Package Submission] issues when the "approved" label is applied.
-    # "opened" events are skipped entirely, so no red/failed runs pile up.
     if: >-
       startsWith(github.event.issue.title, '[Package Submission]') &&
       github.event.action == 'labeled' &&
@@ -29,7 +26,6 @@ jobs:
       DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
 
     steps:
-      # actions/checkout fails on SHA-256 repos, so clone manually outside the workspace
       - name: Clone repository (SHA-256 workaround)
         run: |
           git clone --depth=1 "https://x-access-token:${GH_TOKEN}@github.com/${REPO}.git" /tmp/repo
@@ -38,7 +34,6 @@ jobs:
         id: validate
         working-directory: /tmp/repo
         env:
-          # Passed via env (never interpolated into the script) to prevent injection
           ISSUE_BODY: ${{ github.event.issue.body }}
         run: |
           node <<'NODE'
@@ -49,10 +44,9 @@ jobs:
           const fail = (reason) => {
             out('valid', 'false');
             out('reason', reason);
-            process.exit(0); // exit green; the next step comments and closes the issue
+            process.exit(0);
           };
 
-          // ---- Security wall ----
           const body = process.env.ISSUE_BODY || '';
           if (body.length > 20000) fail('The submission is larger than 20,000 characters.');
 
@@ -69,7 +63,6 @@ jobs:
             fail('The manifest must be a single JSON object.');
           }
 
-          // Strip HTML tags and control characters, then trim
           const str = (v, max) =>
             (typeof v === 'string'
               ? v.replace(/<[^>]*>/g, '').replace(/[\u0000-\u001f\u007f]/g, ' ').trim()
@@ -102,7 +95,7 @@ jobs:
           if (author.length < 2) fail('Author is missing or shorter than 2 characters.');
           if (summary.length < 10) fail('Summary is missing or shorter than 10 characters.');
 
-          // Optional URL fields: EDIT this list to match your real schema
+          // EDIT this list to match your real schema
           const URL_FIELDS = ['download_url', 'source_url', 'homepage_url', 'image_url'];
           const urls = {};
           for (const f of URL_FIELDS) {
@@ -122,11 +115,10 @@ jobs:
             if (tags.length) entry.tags = tags;
           }
 
-          // ---- Upsert by slug ----
           const FILE = 'community-mods.json';
           let db = [];
           if (fs.existsSync(FILE)) {
-            db = JSON.parse(fs.readFileSync(FILE, 'utf8')); // a corrupt DB should fail loudly
+            db = JSON.parse(fs.readFileSync(FILE, 'utf8'));
             if (!Array.isArray(db)) throw new Error(FILE + ' must contain a JSON array.');
           }
 
@@ -150,6 +142,11 @@ jobs:
           out('title', title);
           NODE
 
+      - name: Build static pages and sitemap
+        if: steps.validate.outputs.valid == 'true'
+        working-directory: /tmp/repo
+        run: node scripts/build-pages.js
+
       - name: Commit and push
         if: steps.validate.outputs.valid == 'true'
         working-directory: /tmp/repo
@@ -159,7 +156,7 @@ jobs:
         run: |
           git config user.name "rodrinth-bot"
           git config user.email "rodrinth-bot@users.noreply.github.com"
-          git add community-mods.json
+          git add -A community-mods.json packages sitemap.xml
           if git diff --cached --quiet; then
             echo "No changes to commit."
           else

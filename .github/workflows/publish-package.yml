@@ -36,37 +36,30 @@ jobs:
           node -e '
             const fs = require("fs");
             const body = process.env.ISSUE_BODY || "";
-
             // 1. Block oversized spam payloads
             if (body.length > 20000) {
               throw new Error("Submission rejected: payload too large (max 20KB).");
             }
-
             const match = body.match(/```json\s*([\s\S]*?)\s*```/);
             if (!match) {
               throw new Error("Submission rejected: no ```json block found.");
             }
-
             const pkg = JSON.parse(match[1]);
-
             // 2. Block missing, short, or placeholder titles/slugs
             const banned = ["untitled", "untitled-package", "test", "example", "package"];
             const title = String(pkg.title || "").trim();
             const slug = String(pkg.slug || "").trim().toLowerCase();
-
             if (title.length < 3 || banned.includes(title.toLowerCase())) {
               throw new Error("Submission rejected: invalid or placeholder title.");
             }
             if (!/^[a-z0-9-]{3,64}$/.test(slug) || banned.includes(slug)) {
               throw new Error("Submission rejected: invalid or placeholder slug.");
             }
-
             // 3. Enforce allowed project types
             const allowedTypes = ["optimization", "theme", "font", "tool", "guide"];
             if (!allowedTypes.includes(pkg.project_type)) {
               throw new Error("Submission rejected: invalid project_type.");
             }
-
             // 4. Require basic metadata
             if (!pkg.author || String(pkg.author).trim().length < 2) {
               throw new Error("Submission rejected: missing author.");
@@ -74,12 +67,10 @@ jobs:
             if (!pkg.summary || String(pkg.summary).trim().length < 10) {
               throw new Error("Submission rejected: summary must be at least 10 characters.");
             }
-
             // 5. Block unsafe URLs
             if (pkg.url && !/^https?:\/\//i.test(String(pkg.url).trim())) {
               throw new Error("Submission rejected: URL must start with http:// or https://");
             }
-
             const cleanPkg = {
               slug,
               title,
@@ -103,7 +94,6 @@ jobs:
                 ? pkg.fast_flags
                 : null
             };
-
             const file = "community-mods.json";
             const list = fs.existsSync(file) ? JSON.parse(fs.readFileSync(file, "utf8")) : [];
             const idx = list.findIndex(x => x.slug === cleanPkg.slug);

@@ -1,0 +1,68 @@
+name: Auto-Publish Community Package
+
+on:
+  issues:
+    types: [opened]
+
+permissions:
+  contents: write
+  issues: write
+
+jobs:
+  publish:
+    if: startsWith(github.event.issue.title, '[Package Submission]')
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Parse issue JSON and update community-mods.json
+        env:
+          ISSUE_BODY: ${{ github.event.issue.body }}
+          ISSUE_NUMBER: ${{ github.event.issue.number }}
+        run: |
+          node -e '
+            const fs = require("fs");
+            const body = process.env.ISSUE_BODY || "";
+            const match = body.match(/```json\s*([\s\S]*?)\s*```/);
+            if (!match) {
+              console.error("No JSON code block found in issue body.");
+              process.exit(1);
+            }
+            const pkg = JSON.parse(match[1]);
+            if (!pkg.slug || !pkg.title) {
+              console.error("Missing required slug or title.");
+              process.exit(1);
+            }
+            const file = "community-mods.json";
+            const list = fs.existsSync(file) ? JSON.parse(fs.readFileSync(file, "utf8")) : [];
+            const idx = list.findIndex(x => x.slug === pkg.slug);
+            if (idx >= 0) list[idx] = pkg;
+            else list.unshift(pkg);
+            fs.writeFileSync(file, JSON.stringify(list, null, 2) + "\n");
+          '
+
+      - name: Commit and push community-mods.json
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add community-mods.json
+          git commit -m "chore: add community package from issue #${{ github.event.issue.number }}" || exit 0
+          git push
+
+      - name: Close issue with confirmation
+        uses: actions/github-script@v7
+        with:
+          script: |
+            await github.rest.issues.createComment({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              issue_number: context.issue.number,
+              body: "Package added to `community-mods.json`! It will appear live on Rodrinth once GitHub Pages finishes deploying."
+            });
+            await github.rest.issues.update({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              issue_number: context.issue.number,
+              state: "closed"
+            });

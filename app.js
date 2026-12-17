@@ -328,6 +328,7 @@ document.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.key.toLower
 const CUSTOM_STORAGE_KEY = 'rodrinth-custom-projects-v1';
 const typeIcons = { optimization:'⚡', theme:'🎨', font:'Aa', tool:'🛠️', guide:'📘' };
 const baseItemsCount = items.length;
+let communityItems = [];
 
 function slugify(str) {
   return String(str || '')
@@ -338,28 +339,63 @@ function slugify(str) {
     .slice(0, 64);
 }
 
-function loadCustomProjects() {
+function mapCustomToCard(p) {
+  return {
+    name: p.title,
+    slug: p.slug,
+    type: p.type || 'optimization',
+    badge: `${String(p.type || 'mod').toUpperCase()} · v${p.version || '1.0.0'} (${p.releaseType || 'release'})`,
+    icon: typeIcons[p.type] || '📦',
+    desc: `${p.summary || ''}${p.changelog ? ` [${p.changelog}]` : ''}`,
+    url: p.url || '#publishPanel',
+    source: `By ${p.author || 'Community'} · ${p.loader || 'Community'}`
+  };
+}
+
+function loadLocalProjects() {
   try {
     const raw = JSON.parse(localStorage.getItem(CUSTOM_STORAGE_KEY) || '[]');
-    if (!Array.isArray(raw)) return [];
-    return raw.map(p => ({
-      name: p.title,
-      slug: p.slug,
-      type: p.type,
-      badge: `${p.type.toUpperCase()} · v${p.version} (${p.releaseType})`,
-      icon: typeIcons[p.type] || '📦',
-      desc: `${p.summary}${p.changelog ? ` [${p.changelog}]` : ''}`,
-      url: p.url || '#publishPanel',
-      source: `By ${p.author} · ${p.loader || 'Community'}`
-    }));
+    return Array.isArray(raw) ? raw.map(mapCustomToCard) : [];
   } catch {
     return [];
   }
 }
 
-function syncCustomProjectsIntoCatalog() {
-  items.splice(baseItemsCount, items.length - baseItemsCount, ...loadCustomProjects());
+function syncCatalog() {
+  const merged = [...communityItems, ...loadLocalProjects()];
+  const unique = [];
+  const seen = new Set();
+  for (const entry of merged) {
+    if (!entry.slug || !seen.has(entry.slug)) {
+      if (entry.slug) seen.add(entry.slug);
+      unique.push(entry);
+    }
+  }
+  items.splice(baseItemsCount, items.length - baseItemsCount, ...unique);
   updateCatalogCount();
+  render();
+}
+
+async function loadCommunityMods() {
+  try {
+    const res = await fetch('./community-mods.json?t=' + Date.now());
+    if (!res.ok) return;
+    const mods = await res.json();
+    if (!Array.isArray(mods)) return;
+    communityItems = mods.map(p => mapCustomToCard({
+      title: p.title,
+      slug: p.slug,
+      type: p.project_type,
+      author: p.author,
+      summary: p.summary,
+      version: p.version?.version_number || '1.0.0',
+      releaseType: p.version?.version_type || 'release',
+      loader: Array.isArray(p.version?.loaders) ? p.version.loaders[0] : 'Community',
+      changelog: p.version?.changelog || '',
+      url: p.url || '#publishPanel'
+    }));
+    syncCatalog();
+  } catch {}
 }
 
 const pubForm = document.querySelector('#publishForm');
@@ -477,8 +513,7 @@ if (pubForm) {
     const filtered = existing.filter(x => x.slug !== record.slug);
     filtered.unshift(record);
     localStorage.setItem(CUSTOM_STORAGE_KEY, JSON.stringify(filtered));
-    syncCustomProjectsIntoCatalog();
-    render();
+    syncCatalog();
     try {
       await navigator.clipboard.writeText(JSON.stringify(manifest, null, 2));
     } catch {}
@@ -495,14 +530,13 @@ if (pubForm) {
 
   document.querySelector('#clearCustomProjects').addEventListener('click', () => {
     localStorage.removeItem(CUSTOM_STORAGE_KEY);
-    syncCustomProjectsIntoCatalog();
-    render();
+    syncCatalog();
     toast('Cleared local custom packages');
   });
 
   buildManifest();
 }
 
-syncCustomProjectsIntoCatalog();
 renderPreset('robalt');
-render();
+syncCatalog();
+loadCommunityMods();

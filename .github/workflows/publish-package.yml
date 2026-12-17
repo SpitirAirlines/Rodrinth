@@ -13,18 +13,19 @@ jobs:
     if: startsWith(github.event.issue.title, '[Package Submission]')
     runs-on: ubuntu-latest
     steps:
-      - name: Clone repository (SHA-256 compatible)
+      - name: Clone repository into /tmp/repo
         env:
           REPO_URL: https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git
         run: |
-          rm -rf "${{ github.workspace }}"
-          git clone --depth=1 "$REPO_URL" "${{ github.workspace }}"
-          cd "${{ github.workspace }}"
+          cd /tmp
+          rm -rf /tmp/repo
+          git clone --depth=1 "$REPO_URL" /tmp/repo
+          cd /tmp/repo
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
 
       - name: Parse issue JSON and update community-mods.json
-        working-directory: ${{ github.workspace }}
+        working-directory: /tmp/repo
         env:
           ISSUE_BODY: ${{ github.event.issue.body }}
           ISSUE_NUMBER: ${{ github.event.issue.number }}
@@ -51,7 +52,7 @@ jobs:
           '
 
       - name: Commit and push community-mods.json
-        working-directory: ${{ github.workspace }}
+        working-directory: /tmp/repo
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"

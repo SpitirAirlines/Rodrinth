@@ -2,7 +2,7 @@ name: Auto-Publish Community Package
 
 on:
   issues:
-    types: [opened]
+    types: [opened, labeled]
 
 permissions:
   contents: write
@@ -10,7 +10,10 @@ permissions:
 
 jobs:
   publish:
-    if: startsWith(github.event.issue.title, '[Package Submission]')
+    # Remove the `github.event.action == 'labeled'` line if you want instant auto-publish without manual review
+    if: >
+      startsWith(github.event.issue.title, '[Package Submission]') &&
+      (github.event.action == 'labeled' && github.event.label.name == 'approved')
     runs-on: ubuntu-latest
     steps:
       - name: Clone repository into /tmp/repo
@@ -24,7 +27,7 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
 
-      - name: Parse issue JSON and update community-mods.json
+      - name: Validate and update community-mods.json
         working-directory: /tmp/repo
         env:
           ISSUE_BODY: ${{ github.event.issue.body }}
@@ -33,21 +36,79 @@ jobs:
           node -e '
             const fs = require("fs");
             const body = process.env.ISSUE_BODY || "";
+
+            // 1. Block oversized spam payloads
+            if (body.length > 20000) {
+              throw new Error("Submission rejected: payload too large (max 20KB).");
+            }
+
             const match = body.match(/```json\s*([\s\S]*?)\s*```/);
             if (!match) {
-              console.error("No JSON code block found in issue body.");
-              process.exit(1);
+              throw new Error("Submission rejected: no ```json block found.");
             }
+
             const pkg = JSON.parse(match[1]);
-            if (!pkg.slug || !pkg.title) {
-              console.error("Missing required slug or title.");
-              process.exit(1);
+
+            // 2. Block missing, short, or placeholder titles/slugs
+            const banned = ["untitled", "untitled-package", "test", "example", "package"];
+            const title = String(pkg.title || "").trim();
+            const slug = String(pkg.slug || "").trim().toLowerCase();
+
+            if (title.length < 3 || banned.includes(title.toLowerCase())) {
+              throw new Error("Submission rejected: invalid or placeholder title.");
             }
+            if (!/^[a-z0-9-]{3,64}$/.test(slug) || banned.includes(slug)) {
+              throw new Error("Submission rejected: invalid or placeholder slug.");
+            }
+
+            // 3. Enforce allowed project types
+            const allowedTypes = ["optimization", "theme", "font", "tool", "guide"];
+            if (!allowedTypes.includes(pkg.project_type)) {
+              throw new Error("Submission rejected: invalid project_type.");
+            }
+
+            // 4. Require basic metadata
+            if (!pkg.author || String(pkg.author).trim().length < 2) {
+              throw new Error("Submission rejected: missing author.");
+            }
+            if (!pkg.summary || String(pkg.summary).trim().length < 10) {
+              throw new Error("Submission rejected: summary must be at least 10 characters.");
+            }
+
+            // 5. Block unsafe URLs
+            if (pkg.url && !/^https?:\/\//i.test(String(pkg.url).trim())) {
+              throw new Error("Submission rejected: URL must start with http:// or https://");
+            }
+
+            const cleanPkg = {
+              slug,
+              title,
+              project_type: pkg.project_type,
+              author: String(pkg.author).trim().slice(0, 60),
+              summary: String(pkg.summary).trim().slice(0, 300),
+              body: String(pkg.body || "").trim().slice(0, 4000),
+              version: {
+                version_number: String(pkg.version?.version_number || "1.0.0").trim().slice(0, 20),
+                version_type: ["release", "beta", "alpha"].includes(pkg.version?.version_type)
+                  ? pkg.version.version_type
+                  : "release",
+                loaders: Array.isArray(pkg.version?.loaders)
+                  ? pkg.version.loaders.slice(0, 5).map(String)
+                  : [],
+                changelog: String(pkg.version?.changelog || "").trim().slice(0, 1000),
+                primary_file: pkg.version?.primary_file ? String(pkg.version.primary_file).slice(0, 120) : null
+              },
+              url: pkg.url ? String(pkg.url).trim().slice(0, 300) : null,
+              fast_flags: (pkg.fast_flags && typeof pkg.fast_flags === "object" && !Array.isArray(pkg.fast_flags))
+                ? pkg.fast_flags
+                : null
+            };
+
             const file = "community-mods.json";
             const list = fs.existsSync(file) ? JSON.parse(fs.readFileSync(file, "utf8")) : [];
-            const idx = list.findIndex(x => x.slug === pkg.slug);
-            if (idx >= 0) list[idx] = pkg;
-            else list.unshift(pkg);
+            const idx = list.findIndex(x => x.slug === cleanPkg.slug);
+            if (idx >= 0) list[idx] = cleanPkg;
+            else list.unshift(cleanPkg);
             fs.writeFileSync(file, JSON.stringify(list, null, 2) + "\n");
           '
 
@@ -57,7 +118,7 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add community-mods.json
-          git commit -m "chore: add community package from issue #${{ github.event.issue.number }}" || exit 0
+          git commit -m "chore: publish approved package from issue #${{ github.event.issue.number }}" || exit 0
           git push
 
       - name: Close issue with confirmation
@@ -68,7 +129,7 @@ jobs:
               owner: context.repo.owner,
               repo: context.repo.repo,
               issue_number: context.issue.number,
-              body: "Package added to `community-mods.json`! It will appear live on Rodrinth once GitHub Pages finishes deploying."
+              body: "Approved and published to `community-mods.json`! It will appear live on Rodrinth once GitHub Pages finishes deploying."
             });
             await github.rest.issues.update({
               owner: context.repo.owner,

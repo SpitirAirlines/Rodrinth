@@ -13,13 +13,18 @@ jobs:
     if: startsWith(github.event.issue.title, '[Package Submission]')
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout repository
-        uses: actions/checkout@v5
-        with:
-          ref: main
-          token: ${{ secrets.GITHUB_TOKEN }}
+      - name: Clone repository (SHA-256 compatible)
+        env:
+          REPO_URL: https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git
+        run: |
+          rm -rf "${{ github.workspace }}"
+          git clone --depth=1 "$REPO_URL" "${{ github.workspace }}"
+          cd "${{ github.workspace }}"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
 
       - name: Parse issue JSON and update community-mods.json
+        working-directory: ${{ github.workspace }}
         env:
           ISSUE_BODY: ${{ github.event.issue.body }}
           ISSUE_NUMBER: ${{ github.event.issue.number }}
@@ -46,13 +51,13 @@ jobs:
           '
 
       - name: Commit and push community-mods.json
+        working-directory: ${{ github.workspace }}
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add community-mods.json
           git commit -m "chore: add community package from issue #${{ github.event.issue.number }}" || exit 0
-          git pull --rebase origin main
-          git push origin main
+          git push
 
       - name: Close issue with confirmation
         uses: actions/github-script@v7
